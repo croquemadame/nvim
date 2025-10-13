@@ -69,6 +69,7 @@ return {
   -- 		},
   -- 	},
   -- },
+<<<<<<< HEAD
   {
     "nvim-neotest/nvim-nio",
   },
@@ -95,6 +96,73 @@ return {
           args = { "--port", "${port}" },
           -- On windows you may have to uncomment this:
           -- detached = false,
+=======
+    {
+        "nvim-neotest/nvim-nio",
+    },
+--        dependencies = {
+--            "mfussenegger/nvim-dap",
+--            "nvim-neotest/nvim-nio",
+--        },
+--        config = function()
+--            require("configs.dap-ui")
+--        end,
+--    },
+    {
+        "mfussenegger/nvim-dap",
+        config = function(_,_)
+            require("configs.dap")
+            local dap=require("dap")
+            local home = os.getenv("HOME")
+            local codelldb_path = home .. "/.local/share/nvim/mason/bin/codelldb"
+            dap.adapters.codelldb = {
+              type = 'server',
+              port = "${port}",
+              executable = {
+                  command = codelldb_path,
+                  args = {"--port", "${port}"},
+                  -- On windows you may have to uncomment this:
+                  -- detached = false,
+                  },
+            }
+            dap.configurations.cpp = {
+              {
+              name = "Launch file",
+              type = "codelldb",
+              request = "launch",
+	      program = function()
+                local exedir = os.getenv("FOAM_USER_APPBIN")
+                if exedir ~= nil then
+                   return vim.fn.input('Path to executable: ', exedir .. '/', 'file')
+                else
+                   return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/', 'file')
+                end
+              end,
+      --        -- Adjust as needed 
+              cwd = '${workspaceFolder}',
+              stopOnEntry = false,
+              args = {},
+              breakpointMode='file',
+              env = function()
+                local variables = {}
+                for k, v in pairs(vim.fn.environ()) do
+                    variables[string.format("%s",k)] = string.format("%s",v)
+                end
+                return variables
+               end,
+              },
+            }
+            dap.configurations.c = dap.configurations.cpp
+            dap.set_log_level("DEBUG")
+        end,
+    },
+    {
+        "rcarriga/nvim-dap-ui",
+        event = "VeryLazy",
+        dependencies = {
+          "mfussenegger/nvim-dap",
+          "nvim-neotest/nvim-nio",
+>>>>>>> b911a888849bab493d045dc5e67028fc5335c9b3
         },
       }
       dap.configurations.cpp = {
