@@ -16,7 +16,7 @@
 
 The purpose of this repo is to provide a NeoVim NvChad setup to program and debug C++ projects in OpenFOAM. It can be used for other C++ projects, but OpenFOAM C++ formatting guidelines will be implemented.
 
-There is a folder with a sample HelloWorld! OpenFOAM program for compilation and debugging.
+There is a folder with a sample HelloWorld! OpenFOAM program for compilation and debugging. Please check the repo regularly as it is a work in progress.
 
 # Instructions for use with Ubuntu 24.04 (x86_64)
 
