@@ -1,0 +1,8 @@
+# Generated clangd cache
+.cache/
+
+# Generated compilation database
+compile_commands.json
+
+# OpenFOAM compilation artifacts
+Make/linux*/
