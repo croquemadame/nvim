@@ -1,4 +1,5 @@
-local lspconfig = package.loaded["lspconfig"]
+-- local lspconfig = package.loaded["lspconfig"]  -- pre nvim 0.11
+local lspconfig = require("nvchad.configs.lspconfig") -- nvim 0.11
 
 -- List of servers to ignore during install
 local ignore_install = {}
@@ -24,4 +25,10 @@ end
 require("mason-lspconfig").setup({
     ensure_installed = all_servers,
     automatic_installation = false,
+    -- automatic_enable = false,
+    --    automatic_enable = {
+    --        exclude = {
+    --            "clangd",
+    --        },
+    --    },
 })
