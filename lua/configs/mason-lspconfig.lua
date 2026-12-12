@@ -1,8 +1,13 @@
 -- local lspconfig = package.loaded["lspconfig"]  -- pre nvim 0.11
 local lspconfig = require("nvchad.configs.lspconfig") -- nvim 0.11
 
--- List of servers to ignore during install
-local ignore_install = {}
+-- Use system clangd on Linux ARM64.
+-- Allow Mason to install clangd on other platforms.
+local uname = vim.uv.os_uname()
+
+local is_linux_arm64 = uname.sysname == "Linux" and uname.machine == "aarch64"
+
+local ignore_install = is_linux_arm64 and { "clangd" } or {}
 
 -- Helper function to find if value is in table.
 local function table_contains(table, value)
@@ -32,3 +37,8 @@ require("mason-lspconfig").setup({
     --        },
     --    },
 })
+
+-- Enable the system-installed clangd on Linux ARM64.
+if is_linux_arm64 then
+    vim.lsp.enable("clangd")
+end
