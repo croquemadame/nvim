@@ -1,0 +1,108 @@
+
+---
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Indentation
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+NamespaceIndentation: None
+AccessModifierOffset: -4
+IndentCaseLabels: true
+IndentGotoLabels: false
+IndentPPDirectives: BeforeHash
+PPIndentWidth: 4
+
+# Line length and empty lines
+ColumnLimit: 0
+MaxEmptyLinesToKeep: 2
+
+# Braces
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+
+# Function calls and declarations
+AlignAfterOpenBracket: false
+BreakAfterOpenBracketFunction: true
+BreakBeforeCloseBracketFunction: true
+BinPackArguments: false
+BinPackParameters: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+
+# Pointers and references
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# Constructors
+BreakConstructorInitializers: AfterColon
+ConstructorInitializerIndentWidth: 4
+PackConstructorInitializers: Never
+
+# Mathematical expressions
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTernaryOperators: true
+AlignOperands: AlignAfterOperator
+AlwaysBreakBeforeMultilineStrings: false
+
+# Spaces
+SpaceBeforeParens: ControlStatementsExceptControlMacros
+SpaceBeforeAssignmentOperators: true
+SpaceAfterCStyleCast: false
+
+# Templates
+BreakTemplateDeclarations: Leave
+SpaceAfterTemplateKeyword: false
+SpacesInAngles: Leave
+BreakBeforeTemplateCloser: true
+
+# Access modifiers
+EmptyLineBeforeAccessModifier: Leave
+EmptyLineAfterAccessModifier: Leave
+
+# Class inheritance
+BreakInheritanceList: AfterColon
+
+# Includes
+SortIncludes: Never
+SortUsingDeclarations: Never
+IncludeBlocks: Preserve
+
+# Comments
+ReflowComments: false
+FixNamespaceComments: false
+AlignTrailingComments:
+  Kind: Never
+
+# OpenFOAM iteration macros
+ForEachMacros:
+  - forAll
+  - forAllReverse
+  - forAllIter
+  - forAllConstIter
+  - forAllIters
+  - forAllConstIters
+  - forAllReverseIter
+  - forAllInRange
+
+# OpenFOAM statement macros
+StatementMacros:
+  - TypeName
+  - ClassName
+  - defineTypeNameAndDebug
+  - defineTemplateTypeNameAndDebug
+  - defineNamedTemplateTypeNameAndDebug
+  - defineRunTimeSelectionTable
+  - declareRunTimeSelectionTable
+  - addToRunTimeSelectionTable
+  - addNamedToRunTimeSelectionTable
+  - addRemovableToRunTimeSelectionTable
+
+...

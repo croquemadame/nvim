@@ -15,6 +15,12 @@ The main NvChad repository is loaded as a plugin, allowing its functionality to 
 - Diagnostics and linting.
 - Debugging using nvim-dap and CodeLLDB.
 - Integration with the OpenFOAM development environment.
+- OpenFOAM-specific C++ formatting using clang-format,
+  Tree-sitter and custom Lua transformations.
+- Automatic formatting on save through Conform.
+- Standalone command-line formatting.
+- Conservative source-code safety checks.
+- Automated formatter unit and regression tests.
 - Plugin management using lazy.nvim.
 
 ## Supported environments
@@ -25,6 +31,20 @@ The following installation instructions are intended for Ubuntu 24.04 LTS runnin
 - Windows 11 with WSL 2.
 - Docker containers on macOS.
 - Docker containers on Linux.
+
+The OpenFOAM formatter has been tested in the following environments:
+
+| Environment | Formatter validation |
+| ----------- | -------------------- |
+| macOS on Apple Silicon | Passed |
+| Ubuntu 24.04 Docker (ARM64) | Passed |
+| Ubuntu 24.04 Docker (AMD64) | Passed |
+| Windows 11 with WSL 2 | Direct validation pending |
+
+Both Docker architectures have passed the formatter unit tests,
+automatic formatting integration tests and final runtime tests.
+
+AMD64 Docker validation does not replace direct WSL validation.
 
 Both processor architectures are supported by the installation procedure:
 
@@ -331,6 +351,44 @@ For general LSP diagnostics:
 :checkhealth vim.lsp
 ```
 
+### Configure the C++ formatter
+
+The OpenFOAM formatter requires:
+
+- clang-format.
+- The Tree-sitter C++ parser.
+- Conform, installed through lazy.nvim.
+
+Install clang-format through Mason:
+
+```vim
+:MasonInstall clang-format
+```
+
+Wait for the installation to complete.
+
+Ensure that the C++ Tree-sitter parser is installed:
+
+```vim
+:TSInstall cpp
+```
+
+Verify clang-format from inside Neovim:
+
+```vim
+:lua print(vim.fn.exepath("clang-format"))
+:lua print(vim.fn.system({"clang-format", "--version"}))
+```
+
+The formatter has been validated with clang-format 23.1.5.
+
+Different clang-format versions may produce different formatting
+results. Run the formatter tests after changing versions.
+
+Conform is loaded during Neovim startup to ensure that automatic
+formatting is available before the first save operation, including
+during headless execution.
+
 ## 9. Configure LuaSnip
 
 LuaSnip provides snippet expansion and snippet transformations.
@@ -587,6 +645,272 @@ nvim
 
 ---
 
+## 16. OpenFOAM C++ formatting
+
+### Overview
+
+This configuration includes a custom C++ formatter designed to
+reproduce OpenFOAM source-code formatting conventions more closely
+than a standalone clang-format configuration.
+
+The formatter combines:
+
+1. clang-format for general C++ formatting.
+2. Tree-sitter for syntax-aware transformations.
+3. Custom Lua routines for OpenFOAM-specific conventions.
+4. Source-code safety checks before accepting the formatted result.
+
+The formatting rules address, among other constructs:
+
+- Class and function declarations.
+- Constructor initializer lists.
+- Class member layout.
+- Template declarations.
+- Parentheses and operator spacing.
+- Stream insertion expressions.
+- Finite-volume equation expressions.
+- Indentation and multiline expressions.
+
+For example, the following C++ code:
+
+```cpp
+class Example {
+public:
+    Example(int value) : value_(value) {}
+
+private:
+    int value_;
+};
+```
+
+is formatted as:
+
+```cpp
+class Example
+{
+public:
+    Example(int value)
+    :
+        value_(value)
+    {
+    }
+
+private:
+    int value_;
+};
+```
+
+### Automatic formatting on save
+
+The OpenFOAM formatter is integrated with Conform and is
+automatically applied to buffers whose filetype is `cpp`.
+
+Save the current file using:
+
+```vim
+:w
+```
+
+The formatter is applied to all C++ buffers, not only files
+belonging to an OpenFOAM installation.
+
+To format the current buffer manually:
+
+```vim
+:lua require("conform").format({async = false, lsp_format = "never"})
+```
+
+To inspect the active formatter:
+
+```vim
+:ConformInfo
+```
+
+Conform uses no LSP formatting fallback for C++ buffers to prevent clangd
+from overriding the custom formatting rules.
+
+### Standalone command-line usage
+
+The formatter can also be executed without opening an interactive
+Neovim session.
+
+Define the configuration directory:
+
+```bash
+NVIM_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+```
+
+Format a source file and write the result to standard output:
+
+```bash
+nvim --headless \
+    -l "$NVIM_CONFIG_DIR/scripts/format-openfoam.lua" \
+    example.C
+```
+
+To write the formatted result to a separate file:
+
+```bash
+nvim --headless \
+    -l "$NVIM_CONFIG_DIR/scripts/format-openfoam.lua" \
+    example.C > example.formatted.C
+```
+
+The original file is not modified by this command.
+
+The formatter also accepts standard input:
+
+```bash
+cat example.C | \
+    nvim --headless \
+    -l "$NVIM_CONFIG_DIR/scripts/format-openfoam.lua" \
+    --stdin example.C
+```
+
+The filename supplied with `--stdin` provides the source filename
+context.
+
+Do not redirect the formatter output directly to the input file,
+because shell redirection would truncate the original file before
+the formatter reads it.
+
+A rejected formatting operation returns a nonzero exit status
+and does not emit formatted source code.
+
+### Safety mechanisms
+
+The formatter is designed to make conservative transformations.
+
+The implementation includes checks for:
+
+- Changes to lexical tokens.
+- Preprocessor directives.
+- Macro definitions and invocations.
+- Whitespace-sensitive macro arguments.
+- Line continuations.
+- Source-position-sensitive constructs.
+- Unsupported source-code constructs.
+
+Source files containing certain unsupported constructs are skipped
+or rejected rather than being formatted unsafely.
+
+The formatter also avoids sorting include directives and using
+declarations.
+
+These mechanisms reduce the risk of changing the meaning of the
+source code. They do not constitute a formal proof of semantic
+equivalence.
+
+Review formatting changes before committing them, particularly
+when working with complex macros or external macro definitions.
+
+### Implementation
+
+The principal formatter components are:
+
+| File | Purpose |
+| ---- | ------- |
+| `lua/configs/openfoam-format.lua` | Main formatting pipeline |
+| `lua/configs/openfoam-lexer.lua` | Lexical analysis and verification |
+| `lua/configs/openfoam-macros.lua` | Macro handling and verification |
+| `lua/configs/openfoam-positions.lua` | Source-position safety checks |
+| `lua/configs/openfoam-treesitter.lua` | Syntax-aware transformations |
+| `lua/configs/conform.lua` | Conform integration |
+| `formatters/openfoam.clang-format` | clang-format style configuration |
+| `formatters/openfoam-macros.txt` | Known OpenFOAM macro inventory |
+| `scripts/format-openfoam.lua` | Standalone formatter interface |
+| `scripts/check-openfoam-format.lua` | Source-code regression testing |
+
+The macro inventory was generated using the OpenFOAM-v2606
+source tree. Additional macros may need to be considered when
+working with other OpenFOAM releases or external libraries.
+
+### Unit tests
+
+From the Neovim configuration directory, execute:
+
+```bash
+cd "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+
+nvim --headless -l tests/formatters/test-openfoam.lua
+```
+
+The test suite contains 22 individual test modules covering
+formatting conventions, idempotence and safety mechanisms.
+
+The expected final message is:
+
+```text
+All tests passed
+```
+
+Some tests deliberately attempt unsafe formatting operations.
+Rejection messages during these tests are expected.
+
+### Regression testing against OpenFOAM
+
+Activate the OpenFOAM environment and verify that `FOAM_SRC`
+points to the desired OpenFOAM source directory.
+
+Generate a list of C++ source and header files:
+
+```bash
+find "$FOAM_SRC" -type f \
+    \( -name '*.C' -o -name '*.H' \) | \
+    LC_ALL=C sort > /tmp/openfoam-source-files.txt
+```
+
+Execute the regression checker:
+
+```bash
+NVIM_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+
+nvim --headless \
+    -l "$NVIM_CONFIG_DIR/scripts/check-openfoam-format.lua" \
+    --file-list /tmp/openfoam-source-files.txt
+```
+
+The regression checker does not modify the original source files.
+
+It verifies formatting results, lexical consistency and idempotence.
+
+The formatter was tested against 9,176 source and header files
+from OpenFOAM-v2606, with the following results:
+
+| Result | Files |
+| ------ | ----: |
+| Identical | 3,017 |
+| Successfully formatted with changes | 5,763 |
+| Skipped | 385 |
+| Rejected | 11 |
+| Unexpected failures | 0 |
+| Total | 9,176 |
+
+The formatter successfully processed 8,780 files, corresponding
+to approximately 95.7% of the tested source tree.
+
+The remaining files were conservatively skipped or rejected.
+
+The regression checker returns a nonzero exit status if formatting
+failures or rejections are encountered. Consequently, a nonzero
+exit status does not necessarily indicate an unexpected failure.
+Review the reported classifications.
+
+### Docker validation
+
+The Ubuntu development Docker images include automated checks
+for:
+
+- Required formatting tools.
+- Installed Tree-sitter parsers.
+- The complete formatter unit test suite.
+- Automatic formatting through Conform.
+- Exact comparison against expected formatting output.
+
+Both ARM64 and AMD64 images have passed these checks.
+
+---
+
 # Troubleshooting
 
 ## Missing C++ syntax highlighting
@@ -666,6 +990,64 @@ nvim --version
 
 Make sure `/opt/nvim/bin` precedes `/usr/bin` in the `PATH` environment variable.
 
+## OpenFOAM formatter not running
+
+Verify the filetype of the current buffer:
+
+```vim
+:set filetype?
+```
+
+For C++ source files, the filetype should be `cpp`.
+
+Inspect Conform:
+
+```vim
+:ConformInfo
+```
+
+Verify that clang-format is available:
+
+```vim
+:lua print(vim.fn.exepath("clang-format"))
+```
+
+Verify that Conform has been loaded:
+
+```vim
+:lua print(package.loaded["conform"] ~= nil)
+```
+
+Inspect the automatic formatting callbacks:
+
+```vim
+:lua print(vim.inspect(vim.api.nvim_get_autocmds({event = "BufWritePre"})))
+```
+
+A callback belonging to the Conform group, with the description
+`Format on save`, should be registered.
+
+Check that the C++ Tree-sitter parser is installed and run the
+formatter unit tests described in Section 16.
+
+## OpenFOAM formatter rejects a source file
+
+A rejection does not necessarily indicate a formatter defect.
+
+The formatter may reject an operation when its safety checks
+cannot establish that the proposed transformations are acceptable.
+
+Inspect the reported rejection reason:
+
+```vim
+:messages
+```
+
+The original source code should remain unchanged by the rejected
+formatting operation.
+
+Do not bypass the safety checks simply to force formatting.
+
 ## General diagnostics
 
 Inside Neovim:
@@ -721,6 +1103,9 @@ This configuration is based on the NvChad starter repository.
 - [Tree-sitter](https://github.com/tree-sitter/tree-sitter)
 - [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)
 - [clangd](https://clangd.llvm.org/)
+- [clang-format](https://clang.llvm.org/docs/ClangFormat.html)
+- [Conform](https://github.com/stevearc/conform.nvim)
+- [Mason](https://github.com/mason-org/mason.nvim)
 - [nvim-dap](https://github.com/mfussenegger/nvim-dap)
 - [CodeLLDB](https://github.com/vadimcn/codelldb)
 - [LuaSnip](https://github.com/L3MON4D3/LuaSnip)
