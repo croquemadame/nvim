@@ -69,8 +69,7 @@ return {
         config = function(_, _)
             require("configs.dap")
             local dap = require("dap")
-            local home = os.getenv("HOME")
-            local codelldb_path = home .. "/.local/share/nvim/mason/bin/codelldb"
+            local codelldb_path = vim.fn.stdpath("data") .. "/mason/bin/codelldb"
             dap.adapters.codelldb = {
                 type = "server",
                 port = "${port}",
