@@ -96,7 +96,7 @@ return {
                     -- Adjust as needed
                     cwd = "${workspaceFolder}",
                     stopOnEntry = false,
-                    terminal = "console",
+                    terminal = "integrated",
                     args = {},
                     breakpointMode = "file",
                     env = function()
