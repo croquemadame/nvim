@@ -2,13 +2,30 @@ local options = {
     formatters_by_ft = {
         lua = { "stylua" },
         c = { "clang-format" },
-        -- cpp = { "clang-format" },
+        cpp = {
+            "openfoam",
+            lsp_format = "never",
+        },
         python = { "isort", "black" },
         fortran = { "fprettify" },
         -- css = { "prettier" },
         -- html = { "prettier" },
     },
     formatters = {
+        -- OpenFOAM C++ formatter
+        openfoam = {
+            command = vim.v.progpath,
+            args = {
+                "--headless",
+                "-l",
+                vim.fn.stdpath("config")
+                    .. "/scripts/format-openfoam.lua",
+                "--stdin",
+                "$FILENAME",
+            },
+            stdin = true,
+        },
+
         -- C & C++
         ["clang-format"] = {
             prepend_args = {
@@ -73,11 +90,20 @@ local options = {
         },
     },
 
-    format_on_save = {
-        -- These options will be passed to conform.format()
-        timeout_ms = 2000,
-        lsp_fallback = true,
-    },
+    format_on_save = function(bufnr)
+        -- OpenFOAM formatting with no LSP fallback.
+        if vim.bo[bufnr].filetype == "cpp" then
+            return {
+                timeout_ms = 10000,
+                lsp_format = "never",
+            }
+        end
+
+        return {
+            timeout_ms = 2000,
+            lsp_fallback = true,
+        }
+    end,
 }
 
 return options
